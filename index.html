@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>עץ משפחת גרבי</title>
+
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fff,#12170f);--ink:light-dark(#1b2316,#eef2e6);
+--soft:light-dark(#4d5945,#b4c0a6);--line:light-dark(#cfd8c3,#3a4632);
+--red:light-dark(#b72c1e,#ff8b78);--zone:light-dark(#eaf0de,#1c2417);
+--card:light-dark(#fff,#19200f);--stem:#93a96c;--olive:#26391f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,"Segoe UI",Arial,sans-serif;-webkit-text-size-adjust:100%}
+h1,h2,h3{font-family:Georgia,"Times New Roman",serif;line-height:1.2;margin:0}
+.wrap{max-width:900px;margin:0 auto;padding:0 18px 90px}
+header{background:var(--zone);border-bottom:1px solid var(--line);padding:26px 0 22px;margin-bottom:22px}
+header .wrap{padding-bottom:0}
+h1{font-size:clamp(27px,6.4vw,40px)}
+.sub{color:var(--soft);margin-top:7px;font-size:16px}
+.bar{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}
+button{font:inherit;font-weight:600;cursor:pointer;border-radius:3px 15px 3px 15px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);padding:9px 16px}
+button:hover{border-color:var(--stem)}
+button.pri{background:var(--olive);color:#f3f7ea;border-color:var(--olive)}
+button.sm{padding:4px 11px;font-size:14px;border-radius:2px 11px 2px 11px}
+input,select{font:inherit;width:100%;padding:10px 12px;border:1.5px solid var(--line);border-radius:3px 14px 3px 14px;background:var(--card);color:var(--ink)}
+input:focus,select:focus{outline:2px solid var(--stem);outline-offset:1px}
+#search{max-width:330px}
+.note{background:var(--zone);border-radius:3px 18px 3px 18px;padding:12px 16px;font-size:15px;color:var(--soft);margin:14px 0}
+.note b{color:var(--ink)}
+/* tree */
+ul.t{list-style:none;margin:0;padding:0}
+ul.t ul.t{margin-inline-start:15px;padding-inline-start:15px;border-inline-start:2px solid var(--line)}
+li.n{margin:5px 0}
+.row{display:flex;align-items:flex-start;gap:7px}
+.tog{flex:none;width:21px;height:21px;margin-top:7px;border-radius:50%;border:1.5px solid var(--line);background:var(--card);
+ color:var(--soft);font-size:12px;line-height:1;display:grid;place-items:center;padding:0;font-weight:700}
+.tog.hid{visibility:hidden}
+.card{flex:1;min-width:0;background:var(--card);border:1.5px solid var(--line);border-radius:3px 18px 3px 18px;padding:8px 14px;cursor:pointer;transition:border-color .12s}
+.card:hover{border-color:var(--stem)}
+.card.sel{border-color:var(--red);border-width:2px}
+.nm{font-weight:700;font-size:17px}
+.nm .sec{font-weight:400;color:var(--soft);font-size:15px}
+.sp{color:var(--soft);font-size:15px}
+.sp b{color:var(--ink);font-weight:600}
+.meta{color:var(--soft);font-size:13.5px;margin-top:1px}
+.tag{display:inline-block;font-size:11.5px;font-weight:700;letter-spacing:.04em;padding:1px 8px;border-radius:2px 9px 2px 9px;
+ background:var(--zone);color:var(--soft);margin-inline-start:6px;vertical-align:1px}
+.tag.new{background:var(--stem);color:#152010}
+.tag.gone{background:transparent;border:1px solid var(--line)}
+/* panel */
+.scrim{position:fixed;inset:0;background:#0008;opacity:0;pointer-events:none;transition:opacity .18s;z-index:40}
+.scrim.on{opacity:1;pointer-events:auto}
+.panel{position:fixed;inset-block:0;inset-inline-end:0;width:min(430px,100%);background:var(--bg);border-inline-start:1px solid var(--line);
+ z-index:41;transform:translateX(-100%);transition:transform .22s;overflow:auto;padding:22px 22px 40px}
+html[dir=rtl] .panel{transform:translateX(100%)}
+.panel.on{transform:none!important}
+.x{position:absolute;inset-block-start:14px;inset-inline-end:14px;width:34px;height:34px;padding:0;border-radius:50%}
+.panel h2{font-size:25px;margin:6px 0 2px;padding-inline-end:46px}
+.fld{margin:13px 0}
+.fld label{display:block;font-size:14px;font-weight:600;color:var(--soft);margin-bottom:5px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.kv{border-top:1px solid var(--line);padding:9px 0;font-size:15.5px}
+.kv span{color:var(--soft);display:block;font-size:13.5px}
+.err{color:var(--red);font-size:14.5px;margin-top:9px;font-weight:600}
+.ok{color:var(--olive);font-size:14.5px;margin-top:9px;font-weight:600}
+@media(prefers-color-scheme:dark){.ok{color:var(--stem)}}
+.steps{counter-reset:s}
+.steps>div{padding:10px 0;border-top:1px solid var(--line)}
+.hide{display:none}
+code{background:var(--zone);padding:1px 6px;border-radius:4px;font-size:.92em}
+@media print{:root{--bg:#fff;--ink:#000;--line:#bbb;--card:#fff}
+ .bar,#search,.scrim,.panel,.tog,#status{display:none!important}
+ li.n,.card{break-inside:avoid}body{font-size:12pt}}
+@media(max-width:560px){ul.t ul.t{margin-inline-start:6px;padding-inline-start:8px}.card{padding:7px 11px}.tog{width:19px;height:19px}}
+footer{margin-top:34px;padding-top:16px;border-top:1px solid var(--line);color:var(--soft);font-size:14px}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1>עץ משפחת גרבי</h1>
+<p class="sub">מזאוויה שבלוב ועד היום. כל אחד מוזמן להוסיף את ילדיו.</p>
+<div class="bar">
+<button class="pri" id="bMe">מצא את עצמך והוסף ילדים</button>
+<button id="bAll">פתח הכל</button>
+<button id="bNone">כווץ</button>
+<button id="bBackup">הורד גיבוי</button>
+</div>
+<div class="bar"><input id="search" placeholder="חיפוש בשם…" autocomplete="off"></div>
+</div></header>
+<div class="wrap">
+<div id="status" class="note">טוען…</div>
+<ul class="t" id="tree"></ul>
+<footer>
+<p>לחיצה על שם פותחת כרטיס, ובו אפשר להוסיף בן או בת, בן זוג, ופרטים.</p>
+<p id="cnt"></p>
+</footer>
+</div>
+<div class="scrim" id="scrim"></div>
+<div class="panel" id="panel"></div>
+<script type="module">
+const SEED=[{"id": "bachila", "name": "בחילה רחל מימון", "note": "אמן של מנטה ומיסה. חקוק על שתי מצבות בנותיה", "s": "maimon", "sex": "f"}, {"f": "yitzhak", "id": "c_david", "m": "rina", "name": "דוד", "s": "w_varda", "sex": "m"}, {"died": "בינקותה", "f": "yitzhak", "id": "c_liora", "m": "rina", "name": "ליאורה", "note": "קבורה בזאוויה שבלוב", "sex": "f"}, {"born": "מאי 1951 בערך", "f": "yitzhak", "id": "c_mordechai", "m": "rina", "name": "מרדכי", "note": "נמסר למשפחה שנפטר ברמבם. המשפחה סבורה שהוא חי", "sex": "m"}, {"f": "yitzhak", "id": "c_naftali", "m": "rina", "name": "נפתלי", "s": "w_batsheva", "sex": "m"}, {"born": "1949, לוב", "died": "14.4.1962", "f": "yitzhak", "id": "c_pinchas", "m": "rina", "name": "פנחס חואטו", "note": "נהרג מרימון במושב עלמה, בשבת הגדול, בטרם מלאו לו שלוש עשרה", "sex": "m"}, {"born": "1960", "f": "yitzhak", "id": "c_rafi", "m": "rina", "name": "רפאל", "s": "w_nirit", "second": "רפי", "sex": "m"}, {"died": "בינקותה", "f": "yitzhak", "id": "c_toni", "m": "rina", "name": "טוני", "note": "קבורה בזאוויה שבלוב", "sex": "f"}, {"f": "yitzhak", "id": "c_tzipi", "m": "rina", "name": "ציפורה", "s": "w_benzion", "second": "ציפי · אינס", "sex": "f"}, {"born": "2.6.1964", "f": "yitzhak", "id": "c_yaakov", "m": "rina", "name": "יעקב", "note": "מוסר העץ. יחיאל הוא השם העברי שאומץ לשם ח׳לפאלה", "s": "w_shlomit", "second": "יחיאל", "sex": "m"}, {"born": "17.12.1965", "f": "yitzhak", "id": "c_yehuda", "m": "rina", "name": "יהודה", "s": "w_aviva", "second": "שמחוני", "sex": "m"}, {"born": "1945, לוב", "f": "yitzhak", "id": "c_zion", "m": "rina", "name": "ציון", "s": "w_yocheved", "sex": "m"}, {"f": "c_david", "id": "d0", "m": "w_varda", "name": "רינה", "sex": "f"}, {"f": "c_david", "id": "d1", "m": "w_varda", "name": "יצחק", "sex": "m"}, {"f": "c_david", "id": "d2", "m": "w_varda", "name": "יוסי", "sex": "m"}, {"f": "c_david", "id": "d3", "m": "w_varda", "name": "נתנאל", "sex": "m"}, {"f": "c_david", "id": "d4", "m": "w_varda", "name": "אלידע", "sex": "m"}, {"f": "c_david", "id": "d5", "m": "w_varda", "name": "אוראל", "sex": "m"}, {"f": "c_david", "id": "d6", "m": "w_varda", "name": "אלרואי", "sex": "m"}, {"f": "huato", "id": "eliyahu", "m": "misa", "name": "אליהו", "sex": "m"}, {"id": "galia", "name": "גאליה", "note": "אמו של חואטו. שמה חקוק על מצבתו", "s": "khalfalla", "sex": "f"}, {"f": "y1", "id": "gi0", "m": "y1s", "name": "אורין", "sex": "f"}, {"f": "y1", "id": "gi1", "m": "y1s", "name": "יגל יעקב", "sex": "m"}, {"f": "y1", "id": "gi2", "m": "y1s", "name": "יהלי", "sex": "f"}, {"id": "gil", "name": "גיל", "rel": "גרוש מ", "s": "y0", "sex": "m"}, {"f": "y3s", "id": "gs0", "m": "y3", "name": "יגל יעקב", "sex": "m"}, {"f": "y3s", "id": "gs1", "m": "y3", "name": "רועי משה", "sex": "m"}, {"f": "y3s", "id": "gs2", "m": "y3", "name": "נהרי אמונה", "sex": "f"}, {"f": "huato", "id": "gulia", "m": "misa", "name": "גוליה", "note": "נקראה על שם גאליה, אם אביה", "sex": "f"}, {"f": "gil", "id": "gy0", "m": "y0", "name": "איתמר", "sex": "m"}, {"f": "gil", "id": "gy1", "m": "y0", "name": "אילה", "sex": "f"}, {"f": "c_yehuda", "id": "h0", "m": "w_aviva", "name": "יצחק", "sex": "m"}, {"f": "c_yehuda", "id": "h1", "m": "w_aviva", "name": "ליאור", "sex": "m"}, {"f": "c_yehuda", "id": "h2", "m": "w_aviva", "name": "רוני", "sex": "f"}, {"f": "khalfalla", "id": "huato", "m": "galia", "name": "חואטו גרבי", "note": "קבור בישראל. על מצבתו: בן גאליה", "s": "misa", "sex": "m"}, {"f": "mimish", "id": "kalfo", "name": "כלפו גרבי", "note": "בנו הבכור של מימיש, נקרא על שם סבו ח׳לפאלה", "sex": "m"}, {"id": "khalfalla", "name": "ח׳לפאלה גרבי", "note": "אביו של חואטו. נקרא גם כלפו או כלאפו. השם ניתן לתינוק שנולד אחרי מות אח", "s": "galia", "sex": "m"}, {"f": "huato", "id": "mabruka", "m": "misa", "name": "מברוקה", "sex": "f"}, {"id": "maimon", "name": "מימון", "note": "אביהן של מנטה ומיסה. שמו הפרטי עדיין לא ידוע, וכנראה יוסף", "s": "bachila", "sex": "m"}, {"f": "zion0", "id": "manani", "m": "menta", "name": "מנני", "sex": "m"}, {"born": "1901", "f": "maimon", "id": "menta", "m": "bachila", "name": "מנטה גרבי", "note": "עלתה ב־1950 באוניית קוממיות. קבורה בעלמה. על מצבתה: מנטה בת רחל", "s": "zion0", "second": "לבית מימון", "sex": "f"}, {"f": "khalfalla", "id": "mimish", "m": "galia", "name": "מימיש גרבי", "note": "אחיו של חואטו, כנראה הבכור", "sex": "m"}, {"died": "22.10.1997", "f": "maimon", "id": "misa", "m": "bachila", "name": "מיסה ג׳רבי", "note": "נפטרה בהושענא רבה, כ״א תשרי תשנ״ח. על מצבתה: בת בחילה (רחל) לבית מימון", "s": "huato", "second": "לבית מימון", "sex": "f"}, {"f": "c_naftali", "id": "n0", "m": "w_batsheva", "name": "פנחס", "second": "פיני", "sex": "m"}, {"f": "c_naftali", "id": "n1", "m": "w_batsheva", "name": "רינה", "sex": "f"}, {"f": "c_naftali", "id": "n2", "m": "w_batsheva", "name": "עמוס", "sex": "m"}, {"f": "c_naftali", "id": "n3", "m": "w_batsheva", "name": "לירז", "sex": "m"}, {"f": "c_naftali", "id": "n4", "m": "w_batsheva", "name": "יצחק", "sex": "m"}, {"f": "c_naftali", "id": "n5", "m": "w_batsheva", "name": "אור יובל", "sex": "m"}, {"f": "huato", "id": "nasria", "m": "misa", "name": "נסריה", "sex": "f"}, {"f": "huato", "id": "nissim", "m": "misa", "name": "ניסים", "sex": "m"}, {"f": "c_rafi", "id": "r0", "m": "w_nirit", "name": "יצחק", "sex": "m"}, {"f": "c_rafi", "id": "r1", "m": "w_nirit", "name": "רינה", "sex": "f"}, {"f": "c_rafi", "id": "r2", "m": "w_nirit", "name": "אופק", "sex": "m"}, {"born": "1935", "f": "zion0", "id": "rachelh", "m": "menta", "name": "רחל חלו", "note": "נקראה על שם בחילה רחל", "sex": "f"}, {"born": "1928 בערך", "f": "huato", "id": "rina", "m": "misa", "name": "רינה גרבי", "note": "הבת הבכורה של חואטו ומיסה. בת דודתו של יצחק", "s": "yitzhak", "sex": "f"}, {"f": "zion0", "id": "shalom", "m": "menta", "name": "שלום", "sex": "m"}, {"f": "zion0", "id": "smina", "m": "menta", "name": "סמינה", "sex": "f"}, {"f": "maimon", "id": "spani", "m": "bachila", "name": "ספאני מימון", "note": "אחיהן של מנטה ומיסה. ספאני הוא צורה של יוסף", "sex": "m"}, {"f": "c_tzipi", "id": "t1", "m": "w_benzion", "name": "רינה", "sex": "f"}, {"f": "c_tzipi", "id": "t2", "m": "w_benzion", "name": "ליאת", "sex": "f"}, {"f": "c_tzipi", "id": "t3", "m": "w_benzion", "name": "יצחק", "sex": "m"}, {"f": "c_tzipi", "id": "t4", "m": "w_benzion", "name": "אחיטוב", "sex": "m"}, {"id": "w_aviva", "name": "אביבה", "s": "c_yehuda", "sex": "f"}, {"id": "w_batsheva", "name": "בת שבע", "s": "c_naftali", "sex": "f"}, {"id": "w_benzion", "name": "בן ציון יוסף נריה", "s": "c_tzipi", "sex": "m"}, {"id": "w_nirit", "name": "נירית", "s": "c_rafi", "sex": "f"}, {"id": "w_shlomit", "name": "שלומית", "s": "c_yaakov", "sex": "f"}, {"id": "w_varda", "name": "ורדה", "s": "c_david", "sex": "f"}, {"id": "w_yocheved", "name": "יוכבד צביה", "s": "c_zion", "sex": "f"}, {"id": "wife0", "name": "אשתו של יצחק", "note": "שמה אינו ידוע", "s": "yitzhak0", "sex": "f"}, {"f": "c_yaakov", "id": "y0", "m": "w_shlomit", "name": "רינת", "rel": "גרושה מ", "s": "gil", "sex": "f"}, {"f": "c_yaakov", "id": "y1", "m": "w_shlomit", "name": "יצחק", "s": "y1s", "sex": "m"}, {"id": "y1s", "name": "ספיר", "s": "y1", "sex": "f"}, {"f": "c_yaakov", "id": "y2", "m": "w_shlomit", "name": "צהלי", "second": "טוני", "sex": "f"}, {"f": "c_yaakov", "id": "y3", "m": "w_shlomit", "name": "שילת", "s": "y3s", "second": "רחל", "sex": "f"}, {"id": "y3s", "name": "אחיה מדמון", "s": "y3", "sex": "m"}, {"born": "1921", "f": "zion0", "id": "yitzhak", "m": "menta", "name": "יצחק גרבי", "note": "לפי תעודת הלידה 1921, לפי רשימת העולים 1922", "s": "rina", "second": "חוגה", "sex": "m"}, {"id": "yitzhak0", "name": "יצחק גרבי", "note": "אביו של ציון. השם לפי מנהג השמות, לא מתועד", "s": "wife0", "sex": "m"}, {"f": "huato", "id": "yosef3", "m": "misa", "name": "יוסף", "sex": "m"}, {"f": "c_zion", "id": "z0", "m": "w_yocheved", "name": "יצחק", "sex": "m"}, {"f": "c_zion", "id": "z1", "m": "w_yocheved", "name": "מרדכי", "sex": "m"}, {"f": "c_zion", "id": "z2", "m": "w_yocheved", "name": "אסנת", "sex": "f"}, {"f": "c_zion", "id": "z3", "m": "w_yocheved", "name": "שר שלום", "sex": "m"}, {"f": "c_zion", "id": "z4", "m": "w_yocheved", "name": "חגי", "sex": "m"}, {"f": "c_zion", "id": "z5", "m": "w_yocheved", "name": "אריאל", "sex": "m"}, {"f": "huato", "id": "zafo", "m": "misa", "name": "זאפו", "note": "הבכור בבנים. זאפו הוא צורה של יוסף", "sex": "m"}, {"f": "zion0", "id": "zali", "m": "menta", "name": "זלי מזל", "sex": "f"}, {"died": "בלוב, לפני אוגוסט 1950", "f": "yitzhak0", "id": "zion0", "m": "wife0", "name": "ציון גרבי", "s": "menta", "sex": "m"}];
+let P={}, order=[], sel=null, open1={}, filter="";
+const $=s=>document.querySelector(s), E=(t,c)=>{const e=document.createElement(t);if(c)e.className=c;return e};
+const esc=s=>String(s==null?"":s);
+
+function load(list){ P={}; order=[]; list.forEach(p=>{ if(!p||!p.id)return; P[p.id]=Object.assign({},P[p.id],p); if(order.indexOf(p.id)<0)order.push(p.id); }); }
+load(SEED);
+
+const kidsOf=id=>{const s=P[id]&&P[id].s; return order.filter(k=>{const p=P[k];return p.f===id||p.m===id||(s&&(p.f===s||p.m===s))});};
+const isRoot=id=>{const p=P[id]; if(p.f||p.m)return false; if(p.s){const q=P[p.s]; if(q&&(q.f||q.m))return false;} return true;};
+const PRI=["yitzhak0","khalfalla","maimon"];
+function roots(){const seen={},out=[];
+  const scan=list=>list.forEach(id=>{if(!P[id]||!isRoot(id)||seen[id])return;seen[id]=1;const p=P[id];if(p.s)seen[p.s]=1;out.push(id)});
+  scan(PRI); scan(order); return out;}
+let drawn={};
+const ckey=id=>{const p=P[id];return p.s?[id,p.s].sort().join("+"):id};
+
+function matches(id){ const p=P[id]; const q=filter.trim();
+  if(!q) return true;
+  const hit=x=>x&&P[x]&&((P[x].name||"")+" "+(P[x].second||"")).indexOf(q)>=0;
+  if(hit(id)||hit(p.s)) return true;
+  return kidsOf(id).some(matches); }
+
+function card(id){
+  const p=P[id], d=E("div","card"); d.dataset.id=id;
+  if(sel===id)d.classList.add("sel");
+  const n=E("div","nm"); n.textContent=p.name||"ללא שם";
+  if(p.second){const s=E("span","sec");s.textContent=" · "+p.second;n.appendChild(s)}
+  if(p.added){const t=E("span","tag new");t.textContent="נוסף";n.appendChild(t)}
+  else if(p.died){const t=E("span","tag gone");t.textContent="ז״ל";n.appendChild(t)}
+  d.appendChild(n);
+  if(p.s&&P[p.s]){const s=E("div","sp");s.appendChild(document.createTextNode((p.rel||"עם")+" "));
+    const b=E("b");b.textContent=P[p.s].name||"";s.appendChild(b);
+    if(P[p.s].second){s.appendChild(document.createTextNode(" · "+P[p.s].second))}
+    d.appendChild(s)}
+  const bits=[]; if(p.born)bits.push("נולד"+(p.sex==="f"?"ה":"")+" "+p.born); if(p.died)bits.push("נפטר"+(p.sex==="f"?"ה":"")+" "+p.died);
+  if(bits.length){const m=E("div","meta");m.textContent=bits.join(" · ");d.appendChild(m)}
+  d.onclick=e=>{e.stopPropagation();openPanel(id)};
+  return d;
+}
+
+function refCard(id){
+  const p=P[id], d=E("div","card");d.style.borderStyle="dashed";
+  const n=E("div","nm");n.textContent=p.name||"";
+  const t=E("span","tag");t.textContent="מופיע בענף אחר";n.appendChild(t);
+  d.appendChild(n);
+  const m=E("div","meta");m.textContent="אותו אדם, בצד השני של המשפחה. לחץ לפרטים ולהוספה.";d.appendChild(m);
+  d.onclick=e=>{e.stopPropagation();openPanel(id)};
+  return d;
+}
+function node(id,depth){
+  const li=E("li","n"), row=E("div","row");
+  const k=ckey(id);
+  if(drawn[k]){const t=E("button","tog hid");row.appendChild(t);row.appendChild(refCard(id));li.appendChild(row);return li}
+  drawn[k]=1;
+  const ks=kidsOf(id).filter(matches);
+  const tg=E("button","tog"+(ks.length?"":" hid"));
+  const isOpen=filter?true:(open1[id]!==false&&depth<3||open1[id]===true);
+  tg.textContent=isOpen?"−":"+"; tg.setAttribute("aria-label",isOpen?"כווץ":"הרחב");
+  tg.onclick=e=>{e.stopPropagation();open1[id]=!isOpen;draw()};
+  row.appendChild(tg); row.appendChild(card(id)); li.appendChild(row);
+  if(ks.length&&isOpen){const ul=E("ul","t");ks.forEach(k=>ul.appendChild(node(k,depth+1)));li.appendChild(ul)}
+  return li;
+}
+
+function draw(){
+  const t=$("#tree"); t.textContent=""; drawn={};
+  roots().filter(matches).forEach(r=>t.appendChild(node(r,0)));
+  const live=Object.keys(P).length;
+  $("#cnt").textContent=live+" בני משפחה בעץ";
+}
+
+/* ---------- panel ---------- */
+function fld(label,el){const w=E("div","fld"),l=E("label");l.textContent=label;w.appendChild(l);w.appendChild(el);return w}
+function inp(v,ph){const i=E("input");if(v)i.value=v;if(ph)i.placeholder=ph;return i}
+function sexSel(v){const s=E("select");[["m","בן"],["f","בת"]].forEach(([k,t])=>{const o=E("option");o.value=k;o.textContent=t;if(v===k)o.selected=true;s.appendChild(o)});return s}
+
+function closeP(){$("#panel").classList.remove("on");$("#scrim").classList.remove("on");sel=null;draw()}
+$("#scrim").onclick=closeP;
+
+function openPanel(id){
+  sel=id; const p=P[id], pn=$("#panel"); pn.textContent="";
+  const x=E("button","x");x.textContent="✕";x.onclick=closeP;pn.appendChild(x);
+  const h=E("h2");h.textContent=p.name||"ללא שם";pn.appendChild(h);
+  if(p.second){const s=E("p","sub");s.textContent="שם שני: "+p.second;s.style.color="var(--soft)";s.style.margin="0 0 10px";pn.appendChild(s)}
+  const kv=(k,v)=>{if(!v)return;const d=E("div","kv"),s=E("span");s.textContent=k;d.appendChild(s);d.appendChild(document.createTextNode(v));pn.appendChild(d)};
+  kv("נולד",p.born); kv("נפטר",p.died);
+  if(p.s&&P[p.s])kv(p.rel?"בן/בת זוג לשעבר":"בן/בת זוג",P[p.s].name+(P[p.s].second?" · "+P[p.s].second:""));
+  if(p.f&&P[p.f])kv("אב",P[p.f].name); if(p.m&&P[p.m])kv("אם",P[p.m].name);
+  kv("הערה",p.note);
+  const ks=kidsOf(id); if(ks.length)kv("ילדים",ks.map(k=>P[k].name).join(", "));
+
+  const bar=E("div","bar");bar.style.marginTop="18px";
+  const bk=E("button","pri");bk.textContent="הוסף בן או בת";bk.onclick=()=>formChild(id);bar.appendChild(bk);
+  if(!p.s){const bs=E("button");bs.textContent="הוסף בן/בת זוג";bs.onclick=()=>formSpouse(id);bar.appendChild(bs)}
+  const be=E("button");be.textContent="ערוך פרטים";be.onclick=()=>formEdit(id);bar.appendChild(be);
+  pn.appendChild(bar);
+  const slot=E("div");slot.id="slot";pn.appendChild(slot);
+  pn.classList.add("on");$("#scrim").classList.add("on");pn.scrollTop=0;draw();
+}
+
+function msg(where,text,cls){const d=E("div",cls||"err");d.textContent=text;where.appendChild(d);return d}
+function newId(){return "u"+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+
+async function save(id,obj,btn,slot){
+  if(!window.DBSET){msg(slot,"השמירה אינה מחוברת. ראה את ההודעה בראש העמוד.");return false}
+  btn.disabled=true;btn.textContent="שומר…";
+  try{ await window.DBSET(id,obj); return true }
+  catch(e){ msg(slot,"השמירה נכשלה: "+(e&&e.message?e.message:"שגיאה לא ידועה")); btn.disabled=false;btn.textContent="שמור"; return false }
+}
+
+function formChild(pid){
+  const slot=$("#slot");slot.textContent="";
+  const p=P[pid], box=E("div");box.style.cssText="margin-top:16px;border-top:2px solid var(--line);padding-top:14px";
+  const h=E("h3");h.textContent="ילד או ילדה של "+p.name;h.style.fontSize="20px";box.appendChild(h);
+  const nm=inp("","שם פרטי"), sc=inp("","שם שני, אם יש"), sx=sexSel("m"), bn=inp("","שנת לידה");
+  box.appendChild(fld("שם",nm));
+  const two=E("div","two");two.appendChild(fld("בן או בת",sx));two.appendChild(fld("שנת לידה",bn));box.appendChild(two);
+  box.appendChild(fld("שם שני",sc));
+  const b=E("button","pri");b.textContent="שמור";box.appendChild(b);
+  slot.appendChild(box);nm.focus();
+  b.onclick=async()=>{
+    const v=nm.value.trim(); if(!v){msg(box,"צריך שם.");return}
+    const id=newId(), rec={id:id,name:v,sex:sx.value,added:true};
+    if(sc.value.trim())rec.second=sc.value.trim(); if(bn.value.trim())rec.born=bn.value.trim();
+    if(p.sex==="f"){rec.m=pid; if(p.s)rec.f=p.s} else {rec.f=pid; if(p.s)rec.m=p.s}
+    if(await save(id,rec,b,box)){ load([rec]); draw(); openPanel(pid);
+      msg($("#slot"),"נוסף: "+v,"ok"); }
+  };
+}
+
+function formSpouse(pid){
+  const slot=$("#slot");slot.textContent="";
+  const p=P[pid], box=E("div");box.style.cssText="margin-top:16px;border-top:2px solid var(--line);padding-top:14px";
+  const h=E("h3");h.textContent="בן או בת זוג של "+p.name;h.style.fontSize="20px";box.appendChild(h);
+  const nm=inp("","שם"), sc=inp("","שם שני, אם יש");
+  box.appendChild(fld("שם",nm));box.appendChild(fld("שם שני",sc));
+  const b=E("button","pri");b.textContent="שמור";box.appendChild(b);slot.appendChild(box);nm.focus();
+  b.onclick=async()=>{
+    const v=nm.value.trim(); if(!v){msg(box,"צריך שם.");return}
+    const id=newId(), rec={id:id,name:v,sex:p.sex==="f"?"m":"f",s:pid,added:true};
+    if(sc.value.trim())rec.second=sc.value.trim();
+    if(!window.DBSET){msg(box,"השמירה אינה מחוברת. ראה את ההודעה בראש העמוד.");return}
+    b.disabled=true;b.textContent="שומר…";
+    try{ await window.DBSET(id,rec);
+         await window.DBSET(pid,Object.assign({},P[pid],{s:id}));
+         load([rec,Object.assign({},P[pid],{s:id})]);draw();openPanel(pid);msg($("#slot"),"נוסף: "+v,"ok"); }
+    catch(e){ msg(box,"השמירה נכשלה: "+(e&&e.message?e.message:""));b.disabled=false;b.textContent="שמור" }
+  };
+}
+
+function formEdit(pid){
+  const slot=$("#slot");slot.textContent="";
+  const p=P[pid], box=E("div");box.style.cssText="margin-top:16px;border-top:2px solid var(--line);padding-top:14px";
+  const h=E("h3");h.textContent="עריכת פרטים";h.style.fontSize="20px";box.appendChild(h);
+  const nm=inp(p.name),sc=inp(p.second),bn=inp(p.born,"למשל 1964 או 2.6.1964"),dd=inp(p.died),nt=inp(p.note);
+  box.appendChild(fld("שם",nm));box.appendChild(fld("שם שני",sc));
+  const two=E("div","two");two.appendChild(fld("נולד",bn));two.appendChild(fld("נפטר",dd));box.appendChild(two);
+  box.appendChild(fld("הערה",nt));
+  const b=E("button","pri");b.textContent="שמור";box.appendChild(b);slot.appendChild(box);
+  b.onclick=async()=>{
+    const rec=Object.assign({},p,{name:nm.value.trim()||p.name,second:sc.value.trim(),born:bn.value.trim(),died:dd.value.trim(),note:nt.value.trim()});
+    ["second","born","died","note"].forEach(k=>{if(!rec[k])delete rec[k]});
+    if(await save(pid,rec,b,box)){load([rec]);draw();openPanel(pid);msg($("#slot"),"נשמר","ok")}
+  };
+}
+
+/* ---------- find yourself ---------- */
+function findMe(){
+  sel=null; const pn=$("#panel");pn.textContent="";
+  const x=E("button","x");x.textContent="✕";x.onclick=closeP;pn.appendChild(x);
+  const h=E("h2");h.textContent="מצא את עצמך";pn.appendChild(h);
+  const p=E("p");p.style.color="var(--soft)";p.textContent="הקלד את שם אביך או אמך. נציג את הילדים שלהם, ומשם תוכל להוסיף את שלך.";pn.appendChild(p);
+  const q=inp("","שם ההורה"); pn.appendChild(fld("שם ההורה",q));
+  const res=E("div","steps");pn.appendChild(res);
+  q.oninput=()=>{
+    res.textContent=""; const v=q.value.trim(); if(v.length<2)return;
+    const hits=order.filter(id=>((P[id].name||"")+" "+(P[id].second||"")).indexOf(v)>=0).slice(0,12);
+    if(!hits.length){const d=E("div");d.textContent="לא נמצא. נסה שם אחר, או סגור וחפש בעץ.";res.appendChild(d);return}
+    hits.forEach(id=>{
+      const d=E("div"), b=E("button","sm");
+      const who=P[id], par=who.f&&P[who.f]?" · בן/בת "+P[who.f].name:(who.m&&P[who.m]?" · בן/בת "+P[who.m].name:"");
+      b.textContent=who.name+(who.second?" ("+who.second+")":"")+par;
+      b.onclick=()=>openPanel(id); d.appendChild(b); res.appendChild(d);
+    });
+  };
+  pn.classList.add("on");$("#scrim").classList.add("on");q.focus();
+}
+$("#bMe").onclick=findMe;
+$("#bAll").onclick=()=>{order.forEach(id=>open1[id]=true);draw()};
+$("#bNone").onclick=()=>{order.forEach(id=>open1[id]=false);roots().forEach(r=>open1[r]=true);draw()};
+$("#search").oninput=e=>{filter=e.target.value;draw()};
+
+
+draw();
+
+/* ============================================================
+   חיבור ל־Firebase. כאן, ורק כאן, מדביקים את ההגדרות שלכם.
+   ההוראות המלאות נמצאות בקובץ README.md שלצד הקובץ הזה.
+   ============================================================ */
+const FIREBASE_CONFIG = {
+  apiKey: "PASTE_API_KEY",
+  authDomain: "PASTE_PROJECT.firebaseapp.com",
+  projectId: "PASTE_PROJECT_ID",
+  storageBucket: "PASTE_PROJECT.appspot.com",
+  messagingSenderId: "PASTE_SENDER_ID",
+  appId: "PASTE_APP_ID"
+};
+/* ========================= סוף אזור ההגדרות ========================= */
+
+const st=document.getElementById("status");
+const note=(html,warn)=>{st.innerHTML=html; st.style.borderInlineStart=warn?"4px solid var(--red)":""; st.style.paddingInlineStart=warn?"14px":""};
+const notSetUp = String(FIREBASE_CONFIG.projectId||"").indexOf("PASTE")===0;
+
+function dl(name,text){
+  const b=new Blob([text],{type:"application/json"}), u=URL.createObjectURL(b), a=document.createElement("a");
+  a.href=u; a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),2000);
+}
+document.getElementById("bBackup").onclick=()=>{
+  dl("גיבוי עץ משפחת גרבי "+new Date().toISOString().slice(0,10)+".json", JSON.stringify(Object.values(P),null,1));
+};
+
+if(notSetUp){
+  note('<b>העץ מוצג, אך השמירה עדיין לא חוברה.</b> כדי שהמשפחה תוכל להוסיף, יש להדביק את הגדרות Firebase בראש הקובץ. ההוראות בקובץ <code>README.md</code>.',true);
+}else{
+  (async()=>{
+    try{
+      const [{initializeApp},fs] = await Promise.all([
+        import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js"),
+        import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js")
+      ]);
+      const app=initializeApp(FIREBASE_CONFIG);
+      const db=fs.getFirestore(app);
+      const col=fs.collection(db,"people");
+
+      window.DBSET=(id,obj)=>fs.setDoc(fs.doc(db,"people",id),obj);
+
+      let first=true;
+      fs.onSnapshot(col,snap=>{
+        const rows=[]; snap.forEach(d=>{const v=d.data()||{}; rows.push(Object.assign({id:d.id},v))});
+        if(rows.length) load(rows);
+        draw(); if(sel&&P[sel])openPanel(sel);
+        if(first){
+          first=false;
+          if(!rows.length){
+            note('<b>מסד הנתונים ריק.</b> לחצו כאן כדי לטעון אליו את 89 בני המשפחה. זו פעולה חד־פעמית. <button id="bSeed" class="sm" style="margin-inline-start:8px">טען את בני המשפחה</button>',true);
+            const sb=document.getElementById("bSeed");
+            if(sb)sb.onclick=async()=>{
+              if(!confirm("לטעון 89 בני משפחה למסד? לעשות זאת פעם אחת בלבד."))return;
+              sb.disabled=true; sb.textContent="טוען…";
+              try{
+                for(let i=0;i<SEED.length;i+=200){
+                  const b=fs.writeBatch(db);
+                  SEED.slice(i,i+200).forEach(p=>b.set(fs.doc(db,"people",p.id),p));
+                  await b.commit();
+                }
+                note('<b>נטען. העץ חי ומשותף.</b> כל תוספת נשמרת ומופיעה אצל כל מי שיש לו את הקישור.');
+              }catch(e){ note('<b>הטעינה נכשלה:</b> '+(e&&e.message?e.message:"")+' בדקו את כללי ההרשאות ב־Firestore.',true) }
+            };
+          }else{
+            note('<b>העץ חי ומשותף.</b> כל תוספת נשמרת מיד ומופיעה אצל כל מי שיש לו את הקישור, בלי צורך בחשבון.');
+          }
+        }
+      },err=>{
+        note('<b>אין חיבור למסד הנתונים.</b> העץ מוצג מהעותק השמור ושינויים לא יישמרו. בדקו את כללי ההרשאות ב־Firestore. ('+(err&&err.code?err.code:"")+')',true);
+      });
+    }catch(e){
+      note('<b>טעינת Firebase נכשלה.</b> העץ מוצג מהעותק השמור. בדקו חיבור לאינטרנט ואת ההגדרות בראש הקובץ.',true);
+    }
+  })();
+}
+
+</script></body></html>
