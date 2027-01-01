@@ -136,11 +136,11 @@ load(SEED);
 
 const SEEDIDS=new Set(SEED.map(p=>p.id));
 const full=p=>p?((p.name||"ללא שם")+(p.last?" "+p.last:"")):"";
-const kidsOf=id=>{const s=P[id]&&P[id].s; return order.filter(k=>{const p=P[k];return p.f===id||p.m===id||(s&&(p.f===s||p.m===s))});};
+const kidsOf=id=>{const s=P[id]&&P[id].s; return order.filter(k=>{const p=P[k];if(p.hidden)return false;return p.f===id||p.m===id||(s&&(p.f===s||p.m===s))});};
 const isRoot=id=>{const p=P[id]; if(p.f||p.m)return false; if(p.s){const q=P[p.s]; if(q&&(q.f||q.m))return false;} return true;};
 const PRI=["yitzhak0","khalfalla","maimon"];
 function roots(){const seen={},out=[];
-  const scan=list=>list.forEach(id=>{if(!P[id]||!isRoot(id)||seen[id])return;seen[id]=1;const p=P[id];if(p.s)seen[p.s]=1;out.push(id)});
+  const scan=list=>list.forEach(id=>{if(!P[id]||P[id].hidden||!isRoot(id)||seen[id])return;seen[id]=1;const p=P[id];if(p.s)seen[p.s]=1;out.push(id)});
   scan(PRI); scan(order); return out;}
 let drawn={};
 const ckey=id=>{const p=P[id];return p.s?[id,p.s].sort().join("+"):id};
@@ -224,9 +224,9 @@ function openPanel(id){
   const bk=E("button","pri");bk.textContent="הוסף בן או בת";bk.onclick=()=>formChild(id);bar.appendChild(bk);
   if(!p.s){const bs=E("button");bs.textContent="הוסף בן/בת זוג";bs.onclick=()=>formSpouse(id);bar.appendChild(bs)}
   const be=E("button");be.textContent="ערוך פרטים";be.onclick=()=>formEdit(id);bar.appendChild(be);
-  if(!SEEDIDS.has(id)&&window.DBDEL){const bd=E("button");bd.textContent="מחק";bd.style.borderColor="var(--red)";bd.style.color="var(--red)";
-    bd.onclick=async()=>{ if(!confirm("למחוק את "+(p.name||"הרשומה")+" מהעץ?"))return;
-      try{ await window.DBDEL(id); closeP(); }catch(e){ alert("המחיקה נכשלה: "+(e&&e.message?e.message:"")) } };
+  if(!SEEDIDS.has(id)&&window.DBSET){const bd=E("button");bd.textContent="הסתר מהעץ";bd.style.borderColor="var(--red)";bd.style.color="var(--red)";
+    bd.onclick=async()=>{ if(!confirm("להסתיר את "+full(p)+" מהעץ? הרשומה נשמרת ואפשר להחזיר אותה."))return;
+      try{ await window.DBSET(id,Object.assign({},p,{id:id,hidden:true})); closeP(); }catch(e){ alert("הפעולה נכשלה: "+(e&&e.message?e.message:"")) } };
     bar.appendChild(bd)}
   pn.appendChild(bar);
   const slot=E("div");slot.id="slot";pn.appendChild(slot);
@@ -353,8 +353,57 @@ function dl(name,text){
   const b=new Blob([text],{type:"application/json"}), u=URL.createObjectURL(b), a=document.createElement("a");
   a.href=u; a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),2000);
 }
+const LS="garbiSnaps";
+function snaps(){ try{ return JSON.parse(localStorage.getItem(LS)||"[]") }catch(e){ return [] } }
+function snapNow(){
+  try{ const a=snaps(); a.unshift({t:Date.now(),n:Object.keys(P).length,d:Object.values(P)});
+       localStorage.setItem(LS,JSON.stringify(a.slice(0,5))); }catch(e){}
+}
+async function restore(rows,btn,where){
+  if(!window.DBSET){msg(where,"השחזור דורש חיבור למסד.");return}
+  const bad=[]; btn.disabled=true;
+  for(let i=0;i<rows.length;i++){
+    const rec=rows[i]; if(!rec||!rec.id)continue;
+    btn.textContent="משחזר "+(i+1)+" מתוך "+rows.length;
+    try{ await window.DBSET(rec.id,rec) }catch(e){ bad.push(rec.name||rec.id) }
+  }
+  btn.disabled=false; btn.textContent="שוחזר";
+  msg(where, bad.length? ("שוחזר, אך "+bad.length+" רשומות נדחו: "+bad.slice(0,5).join(", ")) : "השחזור הושלם. "+rows.length+" רשומות נכתבו.", bad.length?"err":"ok");
+}
 document.getElementById("bBackup").onclick=()=>{
-  dl("גיבוי עץ משפחת גרבי "+new Date().toISOString().slice(0,10)+".json", JSON.stringify(Object.values(P),null,1));
+  sel=null; const pn=$("#panel"); pn.textContent="";
+  const x=E("button","x");x.textContent="✕";x.onclick=closeP;pn.appendChild(x);
+  const h=E("h2");h.textContent="גיבוי ושחזור";pn.appendChild(h);
+
+  const b1=E("button","pri");b1.textContent="הורד גיבוי עכשיו";
+  b1.onclick=()=>dl("גיבוי עץ משפחת גרבי "+new Date().toISOString().slice(0,10)+".json", JSON.stringify(Object.values(P),null,1));
+  const bar=E("div","bar");bar.style.margin="14px 0";bar.appendChild(b1);pn.appendChild(bar);
+
+  const h3=E("h3");h3.textContent="שחזור מקובץ";h3.style.cssText="font-size:19px;margin-top:20px";pn.appendChild(h3);
+  const pf=E("p");pf.style.cssText="color:var(--soft);font-size:15px";pf.textContent="בחרו קובץ גיבוי שהורדתם. הרשומות ייכתבו חזרה. קיימות יעודכנו, חסרות ייווצרו, ושום דבר לא יימחק.";pn.appendChild(pf);
+  const fi=E("input");fi.type="file";fi.accept=".json,application/json";pn.appendChild(fi);
+  const bf=E("button");bf.textContent="שחזר מהקובץ";bf.style.marginTop="10px";pn.appendChild(bf);
+  const slot=E("div");slot.id="slot";pn.appendChild(slot);
+  bf.onclick=()=>{
+    const f=fi.files&&fi.files[0]; if(!f){msg(slot,"בחרו קובץ תחילה.");return}
+    const rd=new FileReader();
+    rd.onload=()=>{ let rows; try{ rows=JSON.parse(rd.result) }catch(e){ msg(slot,"הקובץ אינו קובץ גיבוי תקין."); return }
+      if(!Array.isArray(rows)||!rows.length){msg(slot,"הקובץ ריק.");return}
+      if(!confirm("לשחזר "+rows.length+" רשומות?"))return; restore(rows,bf,slot); };
+    rd.readAsText(f);
+  };
+
+  const h4=E("h3");h4.textContent="גיבויים אוטומטיים במכשיר הזה";h4.style.cssText="font-size:19px;margin-top:24px";pn.appendChild(h4);
+  const list=snaps();
+  if(!list.length){const e0=E("p");e0.style.color="var(--soft)";e0.textContent="עדיין אין. נשמר גיבוי בכל פתיחה של העמוד, וחמשת האחרונים נשמרים.";pn.appendChild(e0)}
+  list.forEach(sn=>{
+    const row=E("div","kv"); const when=new Date(sn.t);
+    row.textContent=when.toLocaleDateString("he-IL")+" "+when.toLocaleTimeString("he-IL",{hour:"2-digit",minute:"2-digit"})+" · "+sn.n+" אנשים  ";
+    const br=E("button","sm");br.textContent="שחזר";
+    br.onclick=()=>{ if(confirm("לשחזר את הגיבוי הזה? "+sn.n+" רשומות ייכתבו."))restore(sn.d,br,slot) };
+    row.appendChild(br); pn.appendChild(row);
+  });
+  pn.classList.add("on");$("#scrim").classList.add("on");pn.scrollTop=0;
 };
 
 if(notSetUp){
@@ -397,6 +446,7 @@ if(notSetUp){
             };
           }else{
             note('<b>העץ חי ומשותף.</b> כל תוספת נשמרת מיד ומופיעה אצל כל מי שיש לו את הקישור, בלי צורך בחשבון.');
+            setTimeout(snapNow,4000);
           }
         }
       },err=>{
