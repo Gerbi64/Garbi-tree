@@ -108,6 +108,7 @@ const esc=s=>String(s==null?"":s);
 function load(list){ P={}; order=[]; list.forEach(p=>{ if(!p||!p.id)return; P[p.id]=Object.assign({},P[p.id],p); if(order.indexOf(p.id)<0)order.push(p.id); }); }
 load(SEED);
 
+const SEEDIDS=new Set(SEED.map(p=>p.id));
 const kidsOf=id=>{const s=P[id]&&P[id].s; return order.filter(k=>{const p=P[k];return p.f===id||p.m===id||(s&&(p.f===s||p.m===s))});};
 const isRoot=id=>{const p=P[id]; if(p.f||p.m)return false; if(p.s){const q=P[p.s]; if(q&&(q.f||q.m))return false;} return true;};
 const PRI=["yitzhak0","khalfalla","maimon"];
@@ -196,6 +197,10 @@ function openPanel(id){
   const bk=E("button","pri");bk.textContent="הוסף בן או בת";bk.onclick=()=>formChild(id);bar.appendChild(bk);
   if(!p.s){const bs=E("button");bs.textContent="הוסף בן/בת זוג";bs.onclick=()=>formSpouse(id);bar.appendChild(bs)}
   const be=E("button");be.textContent="ערוך פרטים";be.onclick=()=>formEdit(id);bar.appendChild(be);
+  if(!SEEDIDS.has(id)&&window.DBDEL){const bd=E("button");bd.textContent="מחק";bd.style.borderColor="var(--red)";bd.style.color="var(--red)";
+    bd.onclick=async()=>{ if(!confirm("למחוק את "+(p.name||"הרשומה")+" מהעץ?"))return;
+      try{ await window.DBDEL(id); closeP(); }catch(e){ alert("המחיקה נכשלה: "+(e&&e.message?e.message:"")) } };
+    bar.appendChild(bd)}
   pn.appendChild(bar);
   const slot=E("div");slot.id="slot";pn.appendChild(slot);
   pn.classList.add("on");$("#scrim").classList.add("on");pn.scrollTop=0;draw();
@@ -336,19 +341,20 @@ if(notSetUp){
       const col=fs.collection(db,"people");
 
       window.DBSET=(id,obj)=>fs.setDoc(fs.doc(db,"people",id),obj);
+      window.DBDEL=(id)=>fs.deleteDoc(fs.doc(db,"people",id));
 
       let first=true;
       fs.onSnapshot(col,snap=>{
         const rows=[]; snap.forEach(d=>{const v=d.data()||{}; rows.push(Object.assign({id:d.id},v))});
-        if(rows.length) load(rows);
+        load(SEED.concat(rows));
         draw(); if(sel&&P[sel])openPanel(sel);
         if(first){
           first=false;
-          if(!rows.length){
-            note('<b>מסד הנתונים ריק.</b> לחצו כאן כדי לטעון אליו את 89 בני המשפחה. זו פעולה חד־פעמית. <button id="bSeed" class="sm" style="margin-inline-start:8px">טען את בני המשפחה</button>',true);
+          if(rows.length < SEED.length){
+            note('<b>חסרים בני משפחה במסד.</b> העץ מוצג במלואו, אך חלק מהאנשים עדיין לא נשמרו. לחצו כדי להשלים. <button id="bSeed" class="sm" style="margin-inline-start:8px">השלם את בני המשפחה</button>',true);
             const sb=document.getElementById("bSeed");
             if(sb)sb.onclick=async()=>{
-              if(!confirm("לטעון 89 בני משפחה למסד? לעשות זאת פעם אחת בלבד."))return;
+              if(!confirm("להשלים את בני המשפחה במסד? פעולה בטוחה, אפשר לחזור עליה."))return;
               sb.disabled=true; sb.textContent="טוען…";
               try{
                 for(let i=0;i<SEED.length;i+=200){
