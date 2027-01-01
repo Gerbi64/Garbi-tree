@@ -69,6 +69,15 @@ html[dir=rtl] .panel{transform:translateX(100%)}
 .steps{counter-reset:s}
 .steps>div{padding:10px 0;border-top:1px solid var(--line)}
 .hide{display:none}
+details.howto{background:var(--zone);border:1.5px solid var(--line);border-radius:3px 20px 3px 20px;padding:0 18px;margin:16px 0}
+details.howto summary{cursor:pointer;font-weight:700;font-size:17.5px;padding:14px 0;list-style:none;display:flex;align-items:center;gap:9px}
+details.howto summary::-webkit-details-marker{display:none}
+details.howto summary::before{content:"◂";color:var(--stem);font-size:15px;transition:transform .15s}
+details.howto[open] summary::before{transform:rotate(-90deg)}
+details.howto ol{margin:0 0 6px;padding-inline-start:22px}
+details.howto li{margin:9px 0}
+details.howto p{margin:4px 0 12px}
+details.howto .tip{color:var(--soft);font-size:15px;border-top:1px solid var(--line);padding-top:11px}
 .verse{font-family:Georgia,"Times New Roman",serif;text-align:center;margin:20px auto 2px;max-width:540px;
  color:light-dark(#26391f,#cfe0b4);font-size:clamp(19px,4.8vw,26px);line-height:1.55}
 .verse b{font-weight:500;display:block}
@@ -96,6 +105,17 @@ footer{margin-top:34px;padding-top:16px;border-top:1px solid var(--line);color:v
 <div class="bar"><input id="search" placeholder="חיפוש בשם…" autocomplete="off"></div>
 </div></header>
 <div class="wrap">
+<details class="howto">
+<summary>איך מוסיפים בני משפחה?</summary>
+<p>אין צורך בחשבון, בהרשמה או בסיסמה. הכול נעשה כאן, מהטלפון.</p>
+<ol>
+<li>הקלידו את שמכם בתיבת החיפוש שלמעלה, ולחצו על הכרטיס שלכם.</li>
+<li>לא מצאתם את עצמכם? לחצו על <b>מצא את עצמך והוסף ילדים</b> והקלידו את שם אביכם או אמכם.</li>
+<li>בכרטיס שנפתח לחצו על <b>הוסף בן או בת</b>, מלאו את השם, ולחצו שמור.</li>
+<li>חסר בן או בת זוג? לחצו <b>הוסף בן/בת זוג</b>. מי שאינו גרבי, מלאו גם שם משפחה.</li>
+</ol>
+<p class="tip">כל תוספת נשמרת מיד ומופיעה אצל כל מי שיש לו את הקישור. אם אינכם רואים תוספת של מישהו אחר, רעננו את הדף.</p>
+</details>
 <div id="status" class="note">טוען…</div>
 <ul class="t" id="tree"></ul>
 <footer>
