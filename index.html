@@ -109,6 +109,7 @@ function load(list){ P={}; order=[]; list.forEach(p=>{ if(!p||!p.id)return; P[p.
 load(SEED);
 
 const SEEDIDS=new Set(SEED.map(p=>p.id));
+const full=p=>p?((p.name||"ללא שם")+(p.last?" "+p.last:"")):"";
 const kidsOf=id=>{const s=P[id]&&P[id].s; return order.filter(k=>{const p=P[k];return p.f===id||p.m===id||(s&&(p.f===s||p.m===s))});};
 const isRoot=id=>{const p=P[id]; if(p.f||p.m)return false; if(p.s){const q=P[p.s]; if(q&&(q.f||q.m))return false;} return true;};
 const PRI=["yitzhak0","khalfalla","maimon"];
@@ -127,13 +128,13 @@ function matches(id){ const p=P[id]; const q=filter.trim();
 function card(id){
   const p=P[id], d=E("div","card"); d.dataset.id=id;
   if(sel===id)d.classList.add("sel");
-  const n=E("div","nm"); n.textContent=p.name||"ללא שם";
+  const n=E("div","nm"); n.textContent=full(p);
   if(p.second){const s=E("span","sec");s.textContent=" · "+p.second;n.appendChild(s)}
   if(p.added){const t=E("span","tag new");t.textContent="נוסף";n.appendChild(t)}
   else if(p.died){const t=E("span","tag gone");t.textContent="ז״ל";n.appendChild(t)}
   d.appendChild(n);
   if(p.s&&P[p.s]){const s=E("div","sp");s.appendChild(document.createTextNode((p.rel||"עם")+" "));
-    const b=E("b");b.textContent=P[p.s].name||"";s.appendChild(b);
+    const b=E("b");b.textContent=full(P[p.s]);s.appendChild(b);
     if(P[p.s].second){s.appendChild(document.createTextNode(" · "+P[p.s].second))}
     d.appendChild(s)}
   const bits=[]; if(p.born)bits.push("נולד"+(p.sex==="f"?"ה":"")+" "+p.born); if(p.died)bits.push("נפטר"+(p.sex==="f"?"ה":"")+" "+p.died);
@@ -144,7 +145,7 @@ function card(id){
 
 function refCard(id){
   const p=P[id], d=E("div","card");d.style.borderStyle="dashed";
-  const n=E("div","nm");n.textContent=p.name||"";
+  const n=E("div","nm");n.textContent=full(p);
   const t=E("span","tag");t.textContent="מופיע בענף אחר";n.appendChild(t);
   d.appendChild(n);
   const m=E("div","meta");m.textContent="אותו אדם, בצד השני של המשפחה. לחץ לפרטים ולהוספה.";d.appendChild(m);
@@ -184,14 +185,14 @@ $("#scrim").onclick=closeP;
 function openPanel(id){
   sel=id; const p=P[id], pn=$("#panel"); pn.textContent="";
   const x=E("button","x");x.textContent="✕";x.onclick=closeP;pn.appendChild(x);
-  const h=E("h2");h.textContent=p.name||"ללא שם";pn.appendChild(h);
+  const h=E("h2");h.textContent=full(p);pn.appendChild(h);
   if(p.second){const s=E("p","sub");s.textContent="שם שני: "+p.second;s.style.color="var(--soft)";s.style.margin="0 0 10px";pn.appendChild(s)}
   const kv=(k,v)=>{if(!v)return;const d=E("div","kv"),s=E("span");s.textContent=k;d.appendChild(s);d.appendChild(document.createTextNode(v));pn.appendChild(d)};
   kv("נולד",p.born); kv("נפטר",p.died);
-  if(p.s&&P[p.s])kv(p.rel?"בן/בת זוג לשעבר":"בן/בת זוג",P[p.s].name+(P[p.s].second?" · "+P[p.s].second:""));
-  if(p.f&&P[p.f])kv("אב",P[p.f].name); if(p.m&&P[p.m])kv("אם",P[p.m].name);
+  if(p.s&&P[p.s])kv(p.rel?"בן/בת זוג לשעבר":"בן/בת זוג",full(P[p.s])+(P[p.s].second?" · "+P[p.s].second:""));
+  if(p.f&&P[p.f])kv("אב",full(P[p.f])); if(p.m&&P[p.m])kv("אם",full(P[p.m]));
   kv("הערה",p.note);
-  const ks=kidsOf(id); if(ks.length)kv("ילדים",ks.map(k=>P[k].name).join(", "));
+  const ks=kidsOf(id); if(ks.length)kv("ילדים",ks.map(k=>full(P[k])).join(", "));
 
   const bar=E("div","bar");bar.style.marginTop="18px";
   const bk=E("button","pri");bk.textContent="הוסף בן או בת";bk.onclick=()=>formChild(id);bar.appendChild(bk);
@@ -220,8 +221,8 @@ function formChild(pid){
   const slot=$("#slot");slot.textContent="";
   const p=P[pid], box=E("div");box.style.cssText="margin-top:16px;border-top:2px solid var(--line);padding-top:14px";
   const h=E("h3");h.textContent="ילד או ילדה של "+p.name;h.style.fontSize="20px";box.appendChild(h);
-  const nm=inp("","שם פרטי"), sc=inp("","שם שני, אם יש"), sx=sexSel("m"), bn=inp("","שנת לידה");
-  box.appendChild(fld("שם",nm));
+  const nm=inp("","שם פרטי"), ln=inp("","רק אם שונה מגרבי"), sc=inp("","שם שני, אם יש"), sx=sexSel("m"), bn=inp("","שנת לידה");
+  box.appendChild(fld("שם פרטי",nm)); box.appendChild(fld("שם משפחה",ln));
   const two=E("div","two");two.appendChild(fld("בן או בת",sx));two.appendChild(fld("שנת לידה",bn));box.appendChild(two);
   box.appendChild(fld("שם שני",sc));
   const b=E("button","pri");b.textContent="שמור";box.appendChild(b);
@@ -229,6 +230,7 @@ function formChild(pid){
   b.onclick=async()=>{
     const v=nm.value.trim(); if(!v){msg(box,"צריך שם.");return}
     const id=newId(), rec={id:id,name:v,sex:sx.value,added:true};
+    if(ln.value.trim())rec.last=ln.value.trim();
     if(sc.value.trim())rec.second=sc.value.trim(); if(bn.value.trim())rec.born=bn.value.trim();
     if(p.sex==="f"){rec.m=pid; if(p.s)rec.f=p.s} else {rec.f=pid; if(p.s)rec.m=p.s}
     if(await save(id,rec,b,box)){ load([rec]); draw(); openPanel(pid);
@@ -240,18 +242,20 @@ function formSpouse(pid){
   const slot=$("#slot");slot.textContent="";
   const p=P[pid], box=E("div");box.style.cssText="margin-top:16px;border-top:2px solid var(--line);padding-top:14px";
   const h=E("h3");h.textContent="בן או בת זוג של "+p.name;h.style.fontSize="20px";box.appendChild(h);
-  const nm=inp("","שם"), sc=inp("","שם שני, אם יש");
-  box.appendChild(fld("שם",nm));box.appendChild(fld("שם שני",sc));
+  const nm=inp("","שם פרטי"), ln=inp("","למשל דבוש"), sc=inp("","שם שני, אם יש");
+  box.appendChild(fld("שם פרטי",nm));box.appendChild(fld("שם משפחה",ln));box.appendChild(fld("שם שני",sc));
   const b=E("button","pri");b.textContent="שמור";box.appendChild(b);slot.appendChild(box);nm.focus();
   b.onclick=async()=>{
     const v=nm.value.trim(); if(!v){msg(box,"צריך שם.");return}
     const id=newId(), rec={id:id,name:v,sex:p.sex==="f"?"m":"f",s:pid,added:true};
+    if(ln.value.trim())rec.last=ln.value.trim();
     if(sc.value.trim())rec.second=sc.value.trim();
+    const mate=Object.assign({},P[pid],{id:pid,s:id});
     if(!window.DBSET){msg(box,"השמירה אינה מחוברת. ראה את ההודעה בראש העמוד.");return}
     b.disabled=true;b.textContent="שומר…";
     try{ await window.DBSET(id,rec);
-         await window.DBSET(pid,Object.assign({},P[pid],{s:id}));
-         load([rec,Object.assign({},P[pid],{s:id})]);draw();openPanel(pid);msg($("#slot"),"נוסף: "+v,"ok"); }
+         await window.DBSET(pid,mate);
+         draw();openPanel(pid);msg($("#slot"),"נוסף: "+v,"ok"); }
     catch(e){ msg(box,"השמירה נכשלה: "+(e&&e.message?e.message:""));b.disabled=false;b.textContent="שמור" }
   };
 }
@@ -260,14 +264,14 @@ function formEdit(pid){
   const slot=$("#slot");slot.textContent="";
   const p=P[pid], box=E("div");box.style.cssText="margin-top:16px;border-top:2px solid var(--line);padding-top:14px";
   const h=E("h3");h.textContent="עריכת פרטים";h.style.fontSize="20px";box.appendChild(h);
-  const nm=inp(p.name),sc=inp(p.second),bn=inp(p.born,"למשל 1964 או 2.6.1964"),dd=inp(p.died),nt=inp(p.note);
-  box.appendChild(fld("שם",nm));box.appendChild(fld("שם שני",sc));
+  const nm=inp(p.name),ln=inp(p.last,"רק אם שונה מגרבי"),sc=inp(p.second),bn=inp(p.born,"למשל 1964 או 2.6.1964"),dd=inp(p.died),nt=inp(p.note);
+  box.appendChild(fld("שם פרטי",nm));box.appendChild(fld("שם משפחה",ln));box.appendChild(fld("שם שני",sc));
   const two=E("div","two");two.appendChild(fld("נולד",bn));two.appendChild(fld("נפטר",dd));box.appendChild(two);
   box.appendChild(fld("הערה",nt));
   const b=E("button","pri");b.textContent="שמור";box.appendChild(b);slot.appendChild(box);
   b.onclick=async()=>{
-    const rec=Object.assign({},p,{name:nm.value.trim()||p.name,second:sc.value.trim(),born:bn.value.trim(),died:dd.value.trim(),note:nt.value.trim()});
-    ["second","born","died","note"].forEach(k=>{if(!rec[k])delete rec[k]});
+    const rec=Object.assign({},p,{id:pid,name:nm.value.trim()||p.name,last:ln.value.trim(),second:sc.value.trim(),born:bn.value.trim(),died:dd.value.trim(),note:nt.value.trim()});
+    ["last","second","born","died","note"].forEach(k=>{if(!rec[k])delete rec[k]});
     if(await save(pid,rec,b,box)){load([rec]);draw();openPanel(pid);msg($("#slot"),"נשמר","ok")}
   };
 }
