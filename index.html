@@ -69,6 +69,11 @@ html[dir=rtl] .panel{transform:translateX(100%)}
 .steps{counter-reset:s}
 .steps>div{padding:10px 0;border-top:1px solid var(--line)}
 .hide{display:none}
+.verse{font-family:Georgia,"Times New Roman",serif;text-align:center;margin:20px auto 2px;max-width:540px;
+ color:light-dark(#26391f,#cfe0b4);font-size:clamp(19px,4.8vw,26px);line-height:1.55}
+.verse b{font-weight:500;display:block}
+.verse span{display:block;font-size:.74em;color:var(--soft);margin-top:9px;letter-spacing:.07em}
+.verse::after{content:"";display:block;width:54px;height:2px;background:var(--stem);margin:14px auto 0;border-radius:2px}
 code{background:var(--zone);padding:1px 6px;border-radius:4px;font-size:.92em}
 @media print{:root{--bg:#fff;--ink:#000;--line:#bbb;--card:#fff}
  .bar,#search,.scrim,.panel,.tog,#status{display:none!important}
@@ -81,6 +86,7 @@ footer{margin-top:34px;padding-top:16px;border-top:1px solid var(--line);color:v
 <header><div class="wrap">
 <h1>עץ משפחת גרבי</h1>
 <p class="sub">מזאוויה שבלוב ועד היום. כל אחד מוזמן להוסיף את ילדיו.</p>
+<p class="verse"><b>בן פורת יוסף, בן פורת עלי עין</b><span>כן נרבה וכן נפרוץ</span></p>
 <div class="bar">
 <button class="pri" id="bMe">מצא את עצמך והוסף ילדים</button>
 <button id="bAll">פתח הכל</button>
